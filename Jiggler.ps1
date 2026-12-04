@@ -14,6 +14,9 @@ public static class Native {
 }
 "@
 
+# 스크립트 경로 (이벤트 핸들러 안에서는 $PSCommandPath가 비어서 미리 저장)
+$SelfPath = $MyInvocation.MyCommand.Path
+
 # 중복 실행 방지
 $mutex = New-Object System.Threading.Mutex($false, "Local\HTJiggler")
 if (-not $mutex.WaitOne(0)) {
@@ -88,8 +91,8 @@ $lnkItem.Add_Click({
         $path = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Jiggler.lnk'
         $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut($path)
         $lnk.TargetPath = Join-Path $env:WINDIR "System32\WindowsPowerShell\v1.0\powershell.exe"
-        $lnk.Arguments = "-NoProfile -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$PSCommandPath`""
-        $lnk.WorkingDirectory = Split-Path $PSCommandPath
+        $lnk.Arguments = "-NoProfile -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$SelfPath`""
+        $lnk.WorkingDirectory = Split-Path $SelfPath
         $lnk.IconLocation = (Join-Path $env:WINDIR "System32\shell32.dll") + ",15"
         $lnk.Save()
         [void][System.Windows.Forms.MessageBox]::Show("바로가기를 만들었습니다.`n$path", "Jiggler")
