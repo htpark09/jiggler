@@ -15,8 +15,11 @@ public static class Native {
 "@
 
 # 중복 실행 방지
-$mutex = New-Object System.Threading.Mutex($false, "Global\HTJiggler")
-if (-not $mutex.WaitOne(0)) { exit }
+$mutex = New-Object System.Threading.Mutex($false, "Local\HTJiggler")
+if (-not $mutex.WaitOne(0)) {
+    [void][System.Windows.Forms.MessageBox]::Show("이미 실행 중입니다. 작업표시줄 ^(숨겨진 아이콘)을 확인하세요.", "Jiggler")
+    exit
+}
 
 $MOUSEEVENTF_MOVE = [uint32]0x0001
 $ES_CONTINUOUS    = [uint32]2147483648          # 0x80000000
@@ -41,7 +44,7 @@ $toggleItem = $menu.Items.Add("일시정지")
 $intervalMenu = New-Object System.Windows.Forms.ToolStripMenuItem("간격")
 [void]$menu.Items.Add($intervalMenu)
 $lnkItem    = $menu.Items.Add("바탕화면 바로가기 만들기")
-[void]$menu.Items.Add("-")
+[void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
 $exitItem   = $menu.Items.Add("종료")
 $tray.ContextMenuStrip = $menu
 
