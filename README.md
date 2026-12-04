@@ -16,7 +16,7 @@ Windows 트레이에 상주하면서 화면보호기·화면 꺼짐·절전을 �
 
    ```powershell
    cd $env:USERPROFILE\Documents
-   Get-Clipboard -Raw | Set-Content -Path .\Jiggler.ps1 -Encoding UTF8
+   (Get-Clipboard -Raw).TrimStart([char]0xFEFF) | Set-Content -Path .\Jiggler.ps1 -Encoding UTF8
    powershell -STA -ExecutionPolicy Bypass -File .\Jiggler.ps1
    ```
 
