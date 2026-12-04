@@ -11,6 +11,22 @@ public static class Native {
     public static extern void mouse_event(uint flags, int dx, int dy, uint data, UIntPtr extra);
     [DllImport("kernel32.dll")]
     public static extern uint SetThreadExecutionState(uint esFlags);
+
+    // 마우스 이동은 C# 타이머에서 처리 (PowerShell 이벤트 핸들러에서 돌리면 .NET 예외로 종료되는 경우가 있음)
+    static System.Threading.Timer jiggleTimer;
+    public static void StartJiggle(int ms) {
+        StopJiggle();
+        jiggleTimer = new System.Threading.Timer(state => {
+            try {
+                mouse_event(0x0001, 1, 0, 0, UIntPtr.Zero);
+                System.Threading.Thread.Sleep(50);
+                mouse_event(0x0001, -1, 0, 0, UIntPtr.Zero);
+            } catch { }
+        }, null, ms, ms);
+    }
+    public static void StopJiggle() {
+        if (jiggleTimer != null) { jiggleTimer.Dispose(); jiggleTimer = null; }
+    }
 }
 "@
 
@@ -24,7 +40,6 @@ if (-not $mutex.WaitOne(0)) {
     exit
 }
 
-$MOUSEEVENTF_MOVE = [uint32]0x0001
 $ES_CONTINUOUS    = [uint32]2147483648          # 0x80000000
 $ES_KEEP_AWAKE    = [uint32](2147483648 -bor 3) # CONTINUOUS | SYSTEM | DISPLAY
 
@@ -32,14 +47,8 @@ $ES_KEEP_AWAKE    = [uint32](2147483648 -bor 3) # CONTINUOUS | SYSTEM | DISPLAY
 $tray = New-Object System.Windows.Forms.NotifyIcon
 $tray.Visible = $true
 
-# --- 타이머: 주기마다 마우스 1px 왕복 (실제 입력 이벤트라 유휴 타이머 리셋됨) ---
-$timer = New-Object System.Windows.Forms.Timer
-$timer.Interval = 60000
-$timer.Add_Tick({
-    [Native]::mouse_event($MOUSEEVENTF_MOVE, 1, 0, 0, [UIntPtr]::Zero)
-    Start-Sleep -Milliseconds 50
-    [Native]::mouse_event($MOUSEEVENTF_MOVE, -1, 0, 0, [UIntPtr]::Zero)
-})
+# --- 주기: 마우스 1px 왕복 간격 (실제 입력 이벤트라 유휴 타이머 리셋됨) ---
+$script:intervalMs = 60000
 
 # --- 메뉴 ---
 $menu       = New-Object System.Windows.Forms.ContextMenuStrip
@@ -53,13 +62,13 @@ $tray.ContextMenuStrip = $menu
 
 function Set-State([bool]$on) {
     if ($on) {
-        $timer.Start()
+        [Native]::StartJiggle($script:intervalMs)
         [void][Native]::SetThreadExecutionState($ES_KEEP_AWAKE)
         $tray.Icon = [System.Drawing.SystemIcons]::Shield
         $toggleItem.Text = "일시정지"
-        $tray.Text = "Jiggler: 실행 중 ($($timer.Interval / 1000)초)"
+        $tray.Text = "Jiggler: 실행 중 ($($script:intervalMs / 1000)초)"
     } else {
-        $timer.Stop()
+        [Native]::StopJiggle()
         [void][Native]::SetThreadExecutionState($ES_CONTINUOUS)
         $tray.Icon = [System.Drawing.SystemIcons]::Application
         $toggleItem.Text = "다시 시작"
@@ -77,7 +86,7 @@ foreach ($sec in 30, 60, 180, 300) {
         param($s, $e)
         foreach ($i in $intervalMenu.DropDownItems) { $i.Checked = $false }
         $s.Checked = $true
-        $timer.Interval = [int]$s.Tag * 1000
+        $script:intervalMs = [int]$s.Tag * 1000
         Set-State $script:running
     })
     [void]$intervalMenu.DropDownItems.Add($item)
@@ -100,7 +109,7 @@ $lnkItem.Add_Click({
 })
 
 $exitItem.Add_Click({
-    $timer.Stop()
+    [Native]::StopJiggle()
     [void][Native]::SetThreadExecutionState($ES_CONTINUOUS)
     $tray.Visible = $false
     $tray.Dispose()
