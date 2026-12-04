@@ -40,6 +40,7 @@ $menu       = New-Object System.Windows.Forms.ContextMenuStrip
 $toggleItem = $menu.Items.Add("일시정지")
 $intervalMenu = New-Object System.Windows.Forms.ToolStripMenuItem("간격")
 [void]$menu.Items.Add($intervalMenu)
+$lnkItem    = $menu.Items.Add("바탕화면 바로가기 만들기")
 [void]$menu.Items.Add("-")
 $exitItem   = $menu.Items.Add("종료")
 $tray.ContextMenuStrip = $menu
@@ -78,6 +79,19 @@ foreach ($sec in 30, 60, 180, 300) {
 
 $toggleItem.Add_Click({ Set-State (-not $script:running) })
 $tray.Add_DoubleClick({ Set-State (-not $script:running) })
+
+$lnkItem.Add_Click({
+    try {
+        $path = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Jiggler.lnk'
+        $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut($path)
+        $lnk.TargetPath = Join-Path $env:WINDIR "System32\WindowsPowerShell\v1.0\powershell.exe"
+        $lnk.Arguments = "-NoProfile -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$PSCommandPath`""
+        $lnk.WorkingDirectory = Split-Path $PSCommandPath
+        $lnk.IconLocation = (Join-Path $env:WINDIR "System32\shell32.dll") + ",15"
+        $lnk.Save()
+        [void][System.Windows.Forms.MessageBox]::Show("바로가기를 만들었습니다.`n$path", "Jiggler")
+    } catch { [void][System.Windows.Forms.MessageBox]::Show($_.Exception.Message, "Jiggler") }
+})
 
 $exitItem.Add_Click({
     $timer.Stop()

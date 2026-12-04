@@ -4,12 +4,26 @@ Windows 트레이에 상주하면서 화면보호기·화면 꺼짐·절전을 �
 
 - 주기마다 마우스를 1px 움직였다 되돌립니다 (`mouse_event` — 실제 입력으로 인식돼 유휴 타이머가 리셋됨)
 - `SetThreadExecutionState`로 디스플레이/시스템 절전도 함께 차단
-- 트레이 우클릭: 일시정지/재시작, 간격(30초·1분·3분·5분), 종료 — 아이콘 더블클릭으로도 토글
+- 트레이 우클릭: 일시정지/재시작, 간격(30초·1분·3분·5분), 바탕화면 바로가기 만들기, 종료 — 아이콘 더블클릭으로도 토글
 - 중복 실행 방지
 
 요구사항: Windows 10/11 기본 PowerShell 5.1 (추가 설치 없음)
 
-## 설치 (GitHub에서 바로)
+## 설치 A — 복사 → 붙여넣기 (다운로드 막힌 PC, 처음 한 번)
+
+1. 깃헙에서 `Jiggler.ps1` 열기 → **Copy raw file**
+2. PowerShell에서
+
+   ```powershell
+   cd $env:USERPROFILE\Documents
+   Get-Clipboard -Raw | Set-Content -Path .\Jiggler.ps1 -Encoding UTF8
+   powershell -STA -ExecutionPolicy Bypass -File .\Jiggler.ps1
+   ```
+
+3. 트레이 아이콘 우클릭 → **[바탕화면 바로가기 만들기]**
+   → 이후로는 바탕화면 `Jiggler` 아이콘 더블클릭으로 실행 (검은 PowerShell 창 없이 트레이에만 뜸)
+
+## 설치 B — GitHub에서 바로 (raw 접근 되는 PC)
 
 PowerShell을 열고:
 
